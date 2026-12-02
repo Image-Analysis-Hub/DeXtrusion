@@ -441,7 +441,7 @@ class DeXtrusion:
             img = self.resize_image(img, ratioxy=ratio, ratioz=1)
 
         ### resize temporally if necessary
-        if extrusion_duration is <= 0:
+        if extrusion_duration <= 0:
             if abs(division_duration-self.division_duration) > (self.division_duration*0.3):
                 ratio = self.division_duration/division_duration
                 img = self.resize_image(img, ratioxy=1, ratioz=ratio)
