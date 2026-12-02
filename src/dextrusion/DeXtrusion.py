@@ -80,13 +80,14 @@ class DeXtrusion:
         self.nfilters = 0
         self.batch_size = 0
         self.cell_diameter = 0
-        self.extrusion_duration = 0
+        self.extrusion_duration = 4.5
+        self.division_duration = 2
         
 
     ################################################################################"
     ###### Parameters/configuration
 
-    def set_parameters(self, nframes=(5,5), half_size=(22,22), ncat=4, catnames=None, nb_filters=8, batch_size=30, model_path="./model", cell_diameter=25, extrusion_duration=4.5):
+    def set_parameters(self, nframes=(5,5), half_size=(22,22), ncat=4, catnames=None, nb_filters=8, batch_size=30, model_path="./model", cell_diameter=25, extrusion_duration=4.5, division_duration=2):
         """ Set the parameters of deXtrusion network, DeXNet
         :param nframes: number of frames before and after the event to use in the sliding windows
         :param half_size: half size of the sliding window in X and Y
@@ -109,6 +110,7 @@ class DeXtrusion:
         self.model_path = model_path
         self.cell_diameter = cell_diameter
         self.extrusion_duration = extrusion_duration
+        self.division_duration = division_duration
         
         self.write_configuration()  ## write a file with all these paramters to allow to reload it
     
@@ -132,6 +134,7 @@ class DeXtrusion:
             f.write('nb_temporal_frames = '+str(self.nframes)+'\n')
             f.write('cell_diameter = '+str(self.cell_diameter)+'\n')
             f.write('extrusion_duration = '+str(self.extrusion_duration)+'\n')
+            f.write('division_duration = '+str(self.division_duration)+'\n')
             f.write('neuralnetwork_nb_filters = '+str(self.nfilters)+'\n')
             f.write('neuralnetwork_batch_size = '+str(self.batch_size)+'\n')
 
@@ -161,6 +164,8 @@ class DeXtrusion:
                     self.cell_diameter = float(vals[1])
                 if vals[0].strip() == "extrusion_duration":
                     self.extrusion_duration = float(vals[1])
+                if vals[0].strip() == "division_duration":
+                    self.division_duration = float(vals[1])
                 if vals[0].strip() == "nb_events_category":
                     self.ncat = int(vals[1])
                 if vals[0].strip() == "events_category_names":
@@ -392,7 +397,7 @@ class DeXtrusion:
                 (index[2]-self.bounds[3]):(index[2]+self.bounds[3]+1)] += 1
         return 0
     
-    def detect_events_onmovie(self, moviepath, models=[], cell_diameter=25, extrusion_duration=4.5, dxy=25, dz=2, group_size=150000, outfolder=None):
+    def detect_events_onmovie(self, moviepath, models=[], cell_diameter=25, extrusion_duration=4.5, division_duration=2, dxy=25, dz=2, group_size=150000, outfolder=None):
         """ Detect events from the movie by using sliding windows and trained network
         :param moviepath: path to the movie to do the detection on
         :param models: list of the names of one (or more) networks to use for the dection
@@ -414,7 +419,7 @@ class DeXtrusion:
         del img
         gc.collect()
 
-    def detect_events(self, img, model_paths=[], cell_diameter=25, extrusion_duration=4.5, dxy=25, dz=2, group_size=150000):
+    def detect_events(self, img, model_paths=[], cell_diameter=25, extrusion_duration=4.5, division_duration=2, dxy=25, dz=2, group_size=150000):
         """ Predict events on an image (already loaded in img parameter, return labelled image """
        
         ### load model parameters and check image
@@ -436,9 +441,14 @@ class DeXtrusion:
             img = self.resize_image(img, ratioxy=ratio, ratioz=1)
 
         ### resize temporally if necessary
-        if abs(extrusion_duration-self.extrusion_duration) > (self.extrusion_duration*0.3):
-            ratio = self.extrusion_duration/extrusion_duration
-            img = self.resize_image(img, ratioxy=1, ratioz=ratio)
+        if extrusion_duration is <= 0:
+            if abs(division_duration-self.division_duration) > (self.division_duration*0.3):
+                ratio = self.division_duration/division_duration
+                img = self.resize_image(img, ratioxy=1, ratioz=ratio)
+        else:
+            if abs(extrusion_duration-self.extrusion_duration) > (self.extrusion_duration*0.3):
+                ratio = self.extrusion_duration/extrusion_duration
+                img = self.resize_image(img, ratioxy=1, ratioz=ratio)
         self.scaled_shape = img.shape
         
         ### add frames before and after to sreen all the times with the windows
