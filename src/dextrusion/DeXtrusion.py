@@ -540,7 +540,6 @@ class DeXtrusion:
             self.rescale_and_write( img, cat=icat, endname="_proba.tif", imgtype="Probability map", astime=astime)
 
 
-
     def write_cleanedprobamap(self, cat=1, volume_threshold=800, proba_threshold=180, disxy=10, distime=4, imgpath=None, endname="_proba.tif", astime=True):
         ''' From raw probability map, draw the cleaned and rescaled probability map of event category 'cat' in a .tif movie '''
 
@@ -595,7 +594,7 @@ class DeXtrusion:
         return cleanproba
 
 
-    def get_rois(self, cat=None, volume_threshold=1000, proba_threshold=180, disxy=10, dist=4, catname=None ):
+    def get_rois(self, cat=None, volume_threshold=1000, proba_threshold=180, disxy=10, dist=4, catname=None, bin_threshold=125 ):
         """ From probamap, get ROIs from centroids of positive (proba>=proba_threshold) volumes 
         :param cat: number of the event (in the list of events) to process. If None, will process all the events.
         :param volume_threshold: threshold of the positive detection volume to keep it and transform it to ROI
@@ -612,7 +611,7 @@ class DeXtrusion:
             catnames = [catname]
         
         for ind, icat in enumerate(cats):
-            rois = self.get_event_rois( icat, volume_threshold, proba_threshold, 125, disxy, dist, astype="roi", catname=catnames[ind] )
+            rois = self.get_event_rois( icat, volume_threshold, proba_threshold, bin_threshold, disxy, dist, astype="roi", catname=catnames[ind] )
             outfile = self.outname+self.catnames[icat]
             ru.write_rois(outfile, rois, verbose=self.verbose)
 
